@@ -34,6 +34,17 @@ const isGraduateBatch = (batchStr = '') => {
   );
 };
 
+const isGraduateStudentRecord = (data = {}, matchedStudent = null) => {
+  if (String(data?.studentType || '').trim().toLowerCase() === 'graduate') return true;
+  if (String(matchedStudent?.studentType || '').trim().toLowerCase() === 'graduate') return true;
+  if (isGraduateBatch(data?.batch || matchedStudent?.batch || '')) return true;
+  const combinedName = `${data?.name || ''} ${data?.nameEn || ''} ${matchedStudent?.name || ''}`.toLowerCase();
+  if (combinedName.includes('graduate') || combinedName.includes('গ্র্যাজুয়েট') || combinedName.includes('গ্র্যাজুয়েট')) {
+    return true;
+  }
+  return false;
+};
+
 export const SUPER_ADMIN_EMAILS = ['megasonic298@gmail.com', 'arnab.rts761@gmail.com'];
 export const DEFAULT_ADMIN_EMAILS = [...SUPER_ADMIN_EMAILS];
 
@@ -1852,6 +1863,16 @@ export function AppProvider({ children }) {
         : (data.currentJob || data.designation || data.company || '');
     const composedLocation = data.workLocation || data.currentLocation || '';
 
+    const matchedStudent = cleanReg
+      ? students.find(st => st.regNo && st.regNo.trim().toLowerCase() === cleanReg.toLowerCase())
+      : null;
+    const isGrad = isGraduateStudentRecord(data, matchedStudent);
+    const resolvedStudentType = isGrad ? 'Graduate' : 'Undergraduate';
+    const autoApproveNote = lang === 'bn'
+      ? 'অটো-অ্যাপ্রুভড (গ্র্যাজুয়েট প্রোফাইল ও জিমেইল ক্লেইম)'
+      : 'Auto-Approved (Verified Graduate & Gmail Claim)';
+    const claimTimestamp = new Date().toISOString();
+
     let updatedOrNew;
     if (existingIndex >= 0) {
       const existing = studentSubmissions[existingIndex];
@@ -1868,11 +1889,15 @@ export function AppProvider({ children }) {
         linkedin: data.linkedin !== undefined ? data.linkedin : (existing.linkedin || ''),
         email: cleanEmail || existing.email || '',
         regNo: cleanReg || existing.regNo || '',
+        studentType: resolvedStudentType,
+        isAutoApproved: isGrad,
+        claimType: isGrad ? 'graduate_auto_claim' : 'undergrad_pending',
+        claimedAt: isGrad ? claimTimestamp : (existing.claimedAt || ''),
         id: existing.id,
-        status: 'pending', // Re-enter pending verification on update
+        status: isGrad ? 'approved' : 'pending', // Graduates auto-approve immediately; Undergrads await Admin approval
         submittedAt: `${formattedDate} ${formattedTime} ${lang === 'bn' ? '(আপডেটেড)' : '(Updated)'}`,
-        reviewedAt: null,
-        reviewNotes: ''
+        reviewedAt: isGrad ? `${formattedDate} ${formattedTime}` : null,
+        reviewNotes: isGrad ? autoApproveNote : ''
       };
       setStudentSubmissions(prev => {
         const next = [...prev];
@@ -1890,6 +1915,10 @@ export function AppProvider({ children }) {
         batch: data.batch || '',
         department: data.department || '',
         deptBn: data.deptBn || '',
+        studentType: resolvedStudentType,
+        isAutoApproved: isGrad,
+        claimType: isGrad ? 'graduate_auto_claim' : 'undergrad_pending',
+        claimedAt: isGrad ? claimTimestamp : '',
         currentJob: composedJob,
         designation: data.designation || '',
         company: data.company || '',
@@ -1901,10 +1930,10 @@ export function AppProvider({ children }) {
         bloodGroup: data.bloodGroup || '',
         avatar: sanitizeAvatar(data.avatar) || '',
         bio: data.bio || '',
-        status: 'pending', // 'pending' | 'approved' | 'declined'
+        status: isGrad ? 'approved' : 'pending', // Graduates auto-approve immediately; Undergrads await Admin approval
         submittedAt: `${formattedDate} ${formattedTime}`,
-        reviewedAt: null,
-        reviewNotes: ''
+        reviewedAt: isGrad ? `${formattedDate} ${formattedTime}` : null,
+        reviewNotes: isGrad ? autoApproveNote : ''
       };
       setStudentSubmissions(prev => [updatedOrNew, ...prev]);
     }
@@ -1915,7 +1944,116 @@ export function AppProvider({ children }) {
     if (updatedOrNew.email) localStorage.setItem('rtec_my_submission_email', updatedOrNew.email);
     if (updatedOrNew.regNo) localStorage.setItem('rtec_my_submission_reg', updatedOrNew.regNo);
 
-    // If current user is not admin, update active user session metadata (NEVER overwrite public student directory until Admin approves!)
+    // GRADUATE AUTO-SYNC: Immediately update Student List & Alumni Directory without waiting for Admin Approval
+    if (isGrad) {
+      if (matchedStudent) {
+        const updatedStd = {
+          ...matchedStudent,
+          name: updatedOrNew.nameEn || updatedOrNew.name || matchedStudent.name,
+          nameBn: updatedOrNew.name || matchedStudent.nameBn,
+          phone: updatedOrNew.phone || matchedStudent.phone,
+          email: updatedOrNew.email || matchedStudent.email,
+          bloodGroup: updatedOrNew.bloodGroup || matchedStudent.bloodGroup,
+          avatar: updatedOrNew.avatar || matchedStudent.avatar,
+          studentType: 'Graduate',
+          role: 'Verified Graduate Alumni',
+          activities: updatedOrNew.bio || matchedStudent.activities || 'RTEC Graduate',
+          address: updatedOrNew.address || matchedStudent.address || updatedOrNew.currentLocation || '',
+          currentJob: updatedOrNew.currentJob || matchedStudent.currentJob || '',
+          designation: updatedOrNew.designation || matchedStudent.designation || '',
+          company: updatedOrNew.company || matchedStudent.company || '',
+          jobSector: updatedOrNew.jobSector || matchedStudent.jobSector || '',
+          workLocation: updatedOrNew.workLocation || matchedStudent.workLocation || '',
+          experienceYears: updatedOrNew.experienceYears || matchedStudent.experienceYears || '',
+          linkedin: updatedOrNew.linkedin || matchedStudent.linkedin || '',
+          currentLocation: updatedOrNew.currentLocation || matchedStudent.currentLocation || ''
+        };
+        setStudents(prev =>
+          prev.map(s =>
+            s.regNo && cleanReg && s.regNo.trim().toLowerCase() === cleanReg.toLowerCase()
+              ? updatedStd
+              : s
+          )
+        );
+        syncEntityToMongo('/api/students', 'POST', updatedStd);
+      } else {
+        const newStd = {
+          id: `std-sub-${updatedOrNew.id}`,
+          serialNo: students.length + 1,
+          name: updatedOrNew.nameEn || updatedOrNew.name,
+          nameBn: updatedOrNew.name,
+          regNo: updatedOrNew.regNo,
+          batch: updatedOrNew.batch,
+          department: updatedOrNew.department,
+          deptBn: updatedOrNew.deptBn,
+          studentType: 'Graduate',
+          email: updatedOrNew.email,
+          phone: updatedOrNew.phone,
+          bloodGroup: updatedOrNew.bloodGroup || 'A+',
+          avatar: updatedOrNew.avatar,
+          role: 'Verified Graduate Alumni',
+          activities: updatedOrNew.bio || 'RTEC Graduate',
+          status: 'Regular',
+          address: updatedOrNew.address || updatedOrNew.currentLocation || '',
+          currentJob: updatedOrNew.currentJob,
+          designation: updatedOrNew.designation,
+          company: updatedOrNew.company,
+          jobSector: updatedOrNew.jobSector,
+          workLocation: updatedOrNew.workLocation,
+          experienceYears: updatedOrNew.experienceYears,
+          linkedin: updatedOrNew.linkedin,
+          currentLocation: updatedOrNew.currentLocation
+        };
+        setStudents(prev => [...prev, newStd]);
+        syncEntityToMongo('/api/students', 'POST', newStd);
+      }
+
+      const existingAlum = alumni.find(
+        a =>
+          (cleanReg && a.regNo && a.regNo.trim().toLowerCase() === cleanReg.toLowerCase()) ||
+          (cleanEmail && a.email && a.email.trim().toLowerCase() === cleanEmail)
+      );
+      const resolvedRole = updatedOrNew.designation || updatedOrNew.currentJob || existingAlum?.role || 'Textile Engineer';
+      const resolvedCompany = updatedOrNew.company || updatedOrNew.currentJob || existingAlum?.company || 'Textile Sector';
+      const resolvedLocation = updatedOrNew.workLocation || updatedOrNew.currentLocation || existingAlum?.location || 'Bangladesh';
+      const newAlum = {
+        ...(existingAlum || {}),
+        id: existingAlum?.id || `alm-sub-${updatedOrNew.id}`,
+        name: updatedOrNew.nameEn || updatedOrNew.name,
+        nameBn: updatedOrNew.name,
+        batch: updatedOrNew.batch,
+        department: updatedOrNew.department,
+        deptBn: updatedOrNew.deptBn,
+        role: resolvedRole,
+        designation: resolvedRole,
+        company: resolvedCompany,
+        jobSector: updatedOrNew.jobSector || existingAlum?.jobSector || '',
+        workLocation: resolvedLocation,
+        experienceYears: updatedOrNew.experienceYears || existingAlum?.experienceYears || '',
+        linkedin: updatedOrNew.linkedin || existingAlum?.linkedin || '',
+        location: resolvedLocation,
+        address: updatedOrNew.address || resolvedLocation,
+        email: updatedOrNew.email,
+        phone: updatedOrNew.phone,
+        bloodGroup: updatedOrNew.bloodGroup || existingAlum?.bloodGroup || '',
+        avatar: updatedOrNew.avatar || existingAlum?.avatar || '',
+        bio: updatedOrNew.bio || existingAlum?.bio || '',
+        isVerified: true,
+        isUserCreated: true,
+        regNo: updatedOrNew.regNo
+      };
+      setAlumni(prev => [
+        newAlum,
+        ...prev.filter(
+          a =>
+            !(cleanReg && a.regNo && a.regNo.trim().toLowerCase() === cleanReg.toLowerCase()) &&
+            !(cleanEmail && a.email && a.email.trim().toLowerCase() === cleanEmail)
+        )
+      ]);
+      syncEntityToMongo('/api/alumni', 'POST', newAlum);
+    }
+
+    // Update active user session metadata
     if (user && user.role !== 'admin') {
       setUser(prev => ({
         ...prev,
@@ -1925,8 +2063,11 @@ export function AppProvider({ children }) {
         regNo: updatedOrNew.regNo || prev.regNo,
         batch: updatedOrNew.batch || prev.batch,
         department: updatedOrNew.department || prev.department,
+        studentType: resolvedStudentType,
+        role: isGrad ? 'alumni' : (prev.role || 'student'),
+        isVerified: isGrad ? true : prev.isVerified,
         submissionId: updatedOrNew.id,
-        submissionStatus: 'pending'
+        submissionStatus: isGrad ? 'approved' : 'pending'
       }));
     }
 
@@ -1955,13 +2096,10 @@ export function AppProvider({ children }) {
     syncEntityToMongo('/api/submissions', 'POST', { id, status: 'approved', reviewNotes: reviewNotes || defaultApproveNote });
 
     // 2. Automatically promote/integrate into public directory
-    const isAlumni =
-      target.batch?.includes('1st') ||
-      target.batch?.includes('2nd') ||
-      target.batch?.includes('3rd') ||
-      target.batch?.includes('4th') ||
-      Boolean(target.company || target.designation) ||
-      (target.currentJob && !target.currentJob.includes('শিক্ষার্থী') && !target.currentJob.includes('Student'));
+    const existingStd = students.find(
+      s => s.regNo && target.regNo && s.regNo.trim().toLowerCase() === target.regNo.trim().toLowerCase()
+    );
+    const isAlumni = isGraduateStudentRecord(target, existingStd);
 
     if (isAlumni) {
       const resolvedRole = target.designation || target.currentJob || 'Textile Engineer';

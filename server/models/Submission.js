@@ -25,6 +25,9 @@ const SubmissionSchema = new mongoose.Schema(
     avatar: { type: String, default: '' },
     bio: { type: String, default: '' },
     studentType: { type: String, default: '' },
+    isAutoApproved: { type: Boolean, default: false },
+    claimType: { type: String, default: '' }, // 'graduate_auto_claim' | 'undergrad_pending'
+    claimedAt: { type: String, default: '' },
     status: { type: String, default: 'pending' }, // 'pending', 'approved', 'declined'
     declineReason: { type: String, default: '' },
     reviewNotes: { type: String, default: '' },

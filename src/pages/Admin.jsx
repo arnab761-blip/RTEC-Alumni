@@ -447,11 +447,22 @@ export default function Admin() {
     [studentSubmissions]
   );
 
+  const graduateClaimsList = useMemo(
+    () => (studentSubmissions || []).filter(s => s?.isAutoApproved || s?.claimType === 'graduate_auto_claim'),
+    [studentSubmissions]
+  );
+
+  const graduateClaimsCount = graduateClaimsList.length;
+
   const filteredSubmissions = useMemo(() => {
     const q = (submissionSearch || '').toLowerCase().trim();
     return (studentSubmissions || []).filter(s => {
       if (!s) return false;
-      const matchesFilter = submissionFilter === 'all' || s.status === submissionFilter;
+      const matchesFilter =
+        submissionFilter === 'all' ||
+        (submissionFilter === 'graduate_claims'
+          ? (s.isAutoApproved || s.claimType === 'graduate_auto_claim')
+          : s.status === submissionFilter);
       const matchesSearch =
         !q ||
         s.name?.toLowerCase().includes(q) ||
@@ -959,6 +970,21 @@ export default function Admin() {
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
                 <button
+                  onClick={() => {
+                    setSubmissionFilter('graduate_claims');
+                    setActiveTab('submissions');
+                  }}
+                  className="p-3.5 rounded-xl bg-[#181715] hover:bg-[#201E1A] border border-emerald-500/40 text-left transition hover:border-emerald-400 flex items-center gap-3 cursor-pointer"
+                >
+                  <div className="p-2 rounded-lg bg-emerald-500/20 text-emerald-400">
+                    <CheckCircle2 className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-[#FDFBF7]">{lang === 'bn' ? 'গ্র্যাজুয়েট ক্লেইম লগ' : 'Graduate Claim Log'}</p>
+                    <span className="text-[10px] text-emerald-300 font-bold">{graduateClaimsCount} {lang === 'bn' ? 'টি অটো-সিঙ্ক' : 'Auto-Synced'}</span>
+                  </div>
+                </button>
+                <button
                   onClick={() => setActiveTab('submissions')}
                   className="p-3.5 rounded-xl bg-[#181715] hover:bg-[#201E1A] border border-amber-500/40 text-left transition hover:border-amber-400 flex items-center gap-3 cursor-pointer"
                 >
@@ -1101,6 +1127,84 @@ export default function Admin() {
               </div>
             </div>
 
+            {/* Graduate Gmail Claim & Auto-Sync Log */}
+            <div className="p-5 sm:p-6 rounded-3xl plaque-elevated border border-emerald-500/30 bg-gradient-to-br from-emerald-950/20 via-[#181715] to-[#141311]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <div>
+                  <h3 className="text-sm font-bold text-[#FDFBF7] flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                    <span>
+                      {lang === 'bn'
+                        ? 'গ্র্যাজুয়েট জিমেইল ক্লেইম ও অটো-সিঙ্ক রেকর্ড'
+                        : 'Graduate Gmail Claim & Auto-Sync Log'}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                      {graduateClaimsCount}
+                    </span>
+                  </h3>
+                  <p className="text-[11px] text-[#A89884] mt-0.5">
+                    {lang === 'bn'
+                      ? 'যেসকল গ্র্যাজুয়েট শিক্ষার্থী লগইন করে তাদের রেজিস্ট্রেশন ও জিমেইল ক্লেইম করেছেন (অ্যাপ্রুভাল ছাড়াই অটো-সিঙ্কড):'
+                      : 'Graduate students who logged in and claimed their Registration No & Gmail (auto-synced without approval wait):'}
+                  </p>
+                </div>
+                <button
+                  onClick={() => {
+                    setSubmissionFilter('graduate_claims');
+                    setActiveTab('submissions');
+                  }}
+                  className="text-xs font-bold text-emerald-400 hover:underline shrink-0 cursor-pointer"
+                >
+                  {lang === 'bn' ? 'সব ক্লেইম দেখুন →' : 'View All Claims →'}
+                </button>
+              </div>
+
+              {graduateClaimsList.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {graduateClaimsList.slice(0, 6).map((claim) => (
+                    <div
+                      key={claim.id}
+                      className="p-3.5 rounded-2xl bg-[#141311]/90 border border-emerald-500/20 flex items-start justify-between gap-3"
+                    >
+                      <div className="flex items-start gap-3 min-w-0">
+                        <UserAvatar
+                          src={claim.avatar}
+                          name={claim.name}
+                          role="alumni"
+                          className="w-9 h-9 rounded-xl shrink-0 border border-emerald-500/30"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-[#FDFBF7] truncate">
+                            {claim.name || claim.nameEn || 'Graduate'} •{' '}
+                            <span className="font-mono-tech text-[#DFCA9E]">
+                              {lang === 'bn' ? `রেজি: ${claim.regNo || 'N/A'}` : `Reg: ${claim.regNo || 'N/A'}`}
+                            </span>
+                          </p>
+                          <p className="text-[11px] text-emerald-300 font-mono-tech truncate">
+                            {claim.email || 'N/A'}
+                          </p>
+                          <p className="text-[10px] text-[#A89884] mt-0.5">
+                            {lang === 'bn'
+                              ? `${claim.batch || ''} • জিমেইল ক্লেইম ও ডিরেক্টরি অটো-সিঙ্ক সম্পন্ন`
+                              : `${claim.batch || ''} • Gmail claimed & auto-synced to directory`}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
+                        AUTO-LIVE
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-[#A89884] italic">
+                  {lang === 'bn'
+                    ? 'এখনো কোনো গ্র্যাজুয়েট ক্লেইম রেকর্ড নেই। কোনো গ্র্যাজুয়েট প্রোফাইল সাবমিট করলেই এখানে স্বয়ংক্রিয়ভাবে ক্লেইম লগ দেখাবে।'
+                    : 'No graduate auto-claim records yet. They will appear here automatically when a graduate claims their profile.'}
+                </p>
+              )}
+            </div>
+
             {/* Quick Preview Tables */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Recent Teachers */}
@@ -1203,10 +1307,11 @@ export default function Admin() {
               </div>
 
               {/* Status Filters */}
-              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#141311] border border-[#C5A880]/20 text-xs font-sans">
+              <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-[#141311] border border-[#C5A880]/20 text-xs font-sans">
                 {[
                   { id: 'all', labelBn: `সবগুলো (${studentSubmissions.length})`, labelEn: `All (${studentSubmissions.length})` },
                   { id: 'pending', labelBn: `⏳ পেন্ডিং (${pendingSubmissionsCount})`, labelEn: `⏳ Pending (${pendingSubmissionsCount})` },
+                  { id: 'graduate_claims', labelBn: `🎓 গ্র্যাজুয়েট ক্লেইম (${graduateClaimsCount})`, labelEn: `🎓 Graduate Claims (${graduateClaimsCount})` },
                   { id: 'approved', labelBn: `✅ অনুমোদিত (${studentSubmissions.filter(s => s.status === 'approved').length})`, labelEn: `Approved` },
                   { id: 'declined', labelBn: `❌ প্রত্যাখ্যাত (${studentSubmissions.filter(s => s.status === 'declined').length})`, labelEn: `Declined` }
                 ].map((f) => (
@@ -1341,24 +1446,37 @@ export default function Admin() {
 
                             {/* Status */}
                             <td className="p-4">
-                              {isPending && (
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-                                  <span>{lang === 'bn' ? 'অপেক্ষমাণ' : 'Pending'}</span>
-                                </span>
-                              )}
-                              {isApproved && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/60">
-                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                                  <span>{lang === 'bn' ? 'অনুমোদিত' : 'Approved'}</span>
-                                </span>
-                              )}
-                              {isDeclined && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-700/60">
-                                  <XCircle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
-                                  <span>{lang === 'bn' ? 'প্রত্যাখ্যাত' : 'Declined'}</span>
-                                </span>
-                              )}
+                              <div className="space-y-1.5">
+                                {isPending && (
+                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                                    <span>{lang === 'bn' ? 'অপেক্ষমাণ' : 'Pending'}</span>
+                                  </span>
+                                )}
+                                {isApproved && (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/60">
+                                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                                    <span>
+                                      {(sub.isAutoApproved || sub.claimType === 'graduate_auto_claim')
+                                        ? (lang === 'bn' ? 'অটো-অ্যাপ্রুভড (গ্র্যাজুয়েট)' : 'Auto-Approved (Graduate)')
+                                        : (lang === 'bn' ? 'অনুমোদিত' : 'Approved')}
+                                    </span>
+                                  </span>
+                                )}
+                                {isDeclined && (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-700/60">
+                                    <XCircle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+                                    <span>{lang === 'bn' ? 'প্রত্যাখ্যাত' : 'Declined'}</span>
+                                  </span>
+                                )}
+                                {(sub.isAutoApproved || sub.claimType === 'graduate_auto_claim') && (
+                                  <p className="text-[10px] text-emerald-300/90 font-sans leading-snug max-w-[230px]">
+                                    {lang === 'bn'
+                                      ? `🎓 রেজি: ${sub.regNo || 'N/A'} — ${sub.name || 'গ্র্যাজুয়েট'} লগইন করে ${sub.email || 'Gmail'} দিয়ে জিমেইল ক্লেইম করেছেন`
+                                      : `🎓 Reg: ${sub.regNo || 'N/A'} — ${sub.name || 'Graduate'} claimed Gmail ${sub.email || ''}`}
+                                  </p>
+                                )}
+                              </div>
                             </td>
 
                             {/* Decision Action Buttons */}

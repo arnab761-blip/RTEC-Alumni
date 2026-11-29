@@ -498,8 +498,13 @@ export default function StudentPortal() {
       return;
     }
 
+    const resolvedStudentType =
+      matchedStudentFromList?.studentType ||
+      (isGraduateBatch(formData.batch) ? 'Graduate' : (formData.studentType || ''));
+
     const saved = submitStudentProfile({
       ...formData,
+      studentType: resolvedStudentType,
       email: finalEmail
     });
 
@@ -513,7 +518,19 @@ export default function StudentPortal() {
     }
 
     setIsEditingDetails(false);
-    triggerToast(lang === 'bn' ? '✓ আপনার আবেদনটি সফলভাবে জমা হয়েছে এবং অ্যাডমিন যাচাইয়ের জন্য অপেক্ষমাণ রয়েছে!' : '✓ Your profile has been submitted and is pending admin verification!');
+    if (saved?.status === 'approved' || saved?.isAutoApproved) {
+      triggerToast(
+        lang === 'bn'
+          ? '✓ অভিনন্দন! গ্র্যাজুয়েট প্রোফাইল অটো-অ্যাপ্রুভ হয়েছে এবং স্টুডেন্ট লিস্ট ও অ্যালামনাই ডিরেক্টরিতে সরাসরি যুক্ত হয়েছে!'
+          : '✓ Graduate profile auto-approved! Synced directly to Student List & Alumni Directory!'
+      );
+    } else {
+      triggerToast(
+        lang === 'bn'
+          ? '✓ আপনার আবেদনটি সফলভাবে জমা হয়েছে এবং অ্যাডমিন যাচাইয়ের জন্য অপেক্ষমাণ রয়েছে!'
+          : '✓ Your profile has been submitted and is pending admin verification!'
+      );
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -562,8 +579,8 @@ export default function StudentPortal() {
           </h1>
           <p className="text-xs sm:text-sm text-[#37332D] dark:text-[#DCD3C1] mt-2 font-sans max-w-2xl leading-relaxed">
             {lang === 'bn'
-              ? 'রংপুর টেক্সটাইল ইঞ্জিনিয়ারিং কলেজের বর্তমান অধ্যয়নরত শিক্ষার্থীবৃন্দ নিজস্ব প্রোফাইল ও আইডি তথ্য জমা দিন। জমা দেওয়ার পর আবেদনটি অ্যাডমিন যাচাই করে অনুমোদন (Approve) করলে মূল ডিরেক্টরিতে লাইভ প্রকাশিত হবে।'
-              : 'Current students of Rangpur Textile Engineering College can submit their profile details here. Submissions are verified by an administrator before being published.'}
+              ? 'রংপুর টেক্সটাইল ইঞ্জিনিয়ারিং কলেজের গ্র্যাজুয়েট ও বর্তমান শিক্ষার্থীবৃন্দ নিজস্ব প্রোফাইল আপডেট করুন। গ্র্যাজুয়েটদের প্রোফাইল অ্যাডমিন অ্যাপ্রুভাল ছাড়াই সরাসরি স্টুডেন্ট লিস্ট ও অ্যালামনাই ডিরেক্টরিতে যুক্ত হবে এবং আন্ডারগ্র্যাজুয়েটদের আবেদন অ্যাডমিন যাচাইয়ের পর প্রকাশিত হবে।'
+              : 'RTEC Graduates & Current Students can submit their profile here. Graduate profiles are auto-approved and synced directly to the Student List & Alumni Directory; Undergraduate submissions are verified by an administrator.'}
           </p>
         </div>
 
@@ -847,7 +864,9 @@ export default function StudentPortal() {
                         }`}
                       >
                         {activeSubmission.status === 'approved'
-                          ? (lang === 'bn' ? '✓ আবেদন অনুমোদিত (Approved & Live)' : '✓ Application Approved & Live')
+                          ? (activeSubmission.isAutoApproved || activeSubmission.claimType === 'graduate_auto_claim'
+                              ? (lang === 'bn' ? '✓ গ্র্যাজুয়েট প্রোফাইল অটো-অ্যাপ্রুভড ও লাইভ (Auto-Synced)' : '✓ Graduate Profile Auto-Approved & Live')
+                              : (lang === 'bn' ? '✓ আবেদন অনুমোদিত (Approved & Live)' : '✓ Application Approved & Live'))
                           : activeSubmission.status === 'declined'
                           ? (lang === 'bn' ? '✕ আবেদন পর্যালোচনায় / প্রত্যাখ্যাত (Declined)' : '✕ Application Declined')
                           : (lang === 'bn' ? '⏳ আবেদন সফলভাবে জমা হয়েছে • অপেক্ষমাণ (Pending)' : '⏳ Status: Pending Admin Verification')}
@@ -862,7 +881,7 @@ export default function StudentPortal() {
                             : 'bg-amber-500 text-slate-950 animate-pulse'
                         }`}
                       >
-                        {activeSubmission.status?.toUpperCase()}
+                        {activeSubmission.isAutoApproved ? 'AUTO-APPROVED' : activeSubmission.status?.toUpperCase()}
                       </span>
                     </div>
 
@@ -876,9 +895,13 @@ export default function StudentPortal() {
                       }`}
                     >
                       {activeSubmission.status === 'approved'
-                        ? (lang === 'bn'
-                            ? 'অভিনন্দন! আপনার জমা দেওয়া শিক্ষার্থী প্রোফাইলটি কলেজ অ্যাডমিন কর্তৃক যাচাইপূর্বক অনুমোদন দেওয়া হয়েছে। আপনার নাম ও প্রোফাইল সরাসরি শিক্ষার্থী/অ্যালামনাই ডিরেক্টরিতে সক্রিয় রয়েছে।'
-                            : 'Congratulations! Your profile has been verified and approved by the RTEC Administrator. It is actively published in the public college directory.')
+                        ? (activeSubmission.isAutoApproved || activeSubmission.claimType === 'graduate_auto_claim'
+                            ? (lang === 'bn'
+                                ? 'অভিনন্দন! গ্র্যাজুয়েট হিসেবে আপনার প্রোফাইলটি কোনো অ্যাডমিন অপেক্ষা ছাড়াই অটো-অ্যাপ্রুভ হয়েছে। আপনার রেজিস্ট্রেশন ও জিমেইল ক্লেইম সফলভাবে সম্পন্ন হয়ে স্টুডেন্ট লিস্ট এবং অ্যালামনাই ডিরেক্টরি উভয় স্থানেই লাইভ যুক্ত হয়েছে।'
+                                : 'Congratulations! As a Graduate, your profile has been auto-approved without waiting for admin review. Your Registration & Gmail claim is live in both the Student List and Alumni Directory.')
+                            : (lang === 'bn'
+                                ? 'অভিনন্দন! আপনার জমা দেওয়া শিক্ষার্থী প্রোফাইলটি কলেজ অ্যাডমিন কর্তৃক যাচাইপূর্বক অনুমোদন দেওয়া হয়েছে। আপনার নাম ও প্রোফাইল সরাসরি শিক্ষার্থী/অ্যালামনাই ডিরেক্টরিতে সক্রিয় রয়েছে।'
+                                : 'Congratulations! Your profile has been verified and approved by the RTEC Administrator. It is actively published in the public college directory.'))
                         : activeSubmission.status === 'declined'
                         ? (lang === 'bn'
                             ? `অ্যাডমিন পর্যবেক্ষণ: "${activeSubmission.reviewNotes || 'কিছু তথ্যে অসম্পূর্ণতা রয়েছে'}।" অনুগ্রহ করে নিচের 'তথ্য পরিবর্তন' বাটনে ক্লিক করে তথ্য সংশোধন করে পুনরায় জমা দিন।`
