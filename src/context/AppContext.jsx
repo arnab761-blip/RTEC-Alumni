@@ -2016,10 +2016,11 @@ export function AppProvider({ children }) {
       const resolvedRole = updatedOrNew.designation || updatedOrNew.currentJob || existingAlum?.role || 'Textile Engineer';
       const resolvedCompany = updatedOrNew.company || updatedOrNew.currentJob || existingAlum?.company || 'Textile Sector';
       const resolvedLocation = updatedOrNew.workLocation || updatedOrNew.currentLocation || existingAlum?.location || 'Bangladesh';
+      const batchLabel = updatedOrNew.batch ? ` — ${updatedOrNew.batch}` : '';
       const newAlum = {
         ...(existingAlum || {}),
         id: existingAlum?.id || `alm-sub-${updatedOrNew.id}`,
-        name: updatedOrNew.nameEn || updatedOrNew.name,
+        name: `${updatedOrNew.nameEn || updatedOrNew.name}${batchLabel}`,
         nameBn: updatedOrNew.name,
         batch: updatedOrNew.batch,
         department: updatedOrNew.department,
@@ -2095,19 +2096,82 @@ export function AppProvider({ children }) {
     );
     syncEntityToMongo('/api/submissions', 'POST', { id, status: 'approved', reviewNotes: reviewNotes || defaultApproveNote });
 
-    // 2. Automatically promote/integrate into public directory
+    // 2. Promote into Student List always; push to Alumni Directory ONLY for Graduates
     const existingStd = students.find(
       s => s.regNo && target.regNo && s.regNo.trim().toLowerCase() === target.regNo.trim().toLowerCase()
     );
-    const isAlumni = isGraduateStudentRecord(target, existingStd);
+    const isGrad = isGraduateStudentRecord(target, existingStd);
 
-    if (isAlumni) {
+    // Always sync / upsert into students collection
+    if (existingStd) {
+      const updatedStd = {
+        ...existingStd,
+        phone: target.phone || existingStd.phone,
+        email: target.email || existingStd.email,
+        bloodGroup: target.bloodGroup || existingStd.bloodGroup,
+        avatar: target.avatar || existingStd.avatar,
+        studentType: isGrad ? 'Graduate' : (existingStd.studentType || 'Undergraduate'),
+        role: isGrad ? 'Verified Graduate Alumni' : 'Verified Student Member',
+        designation: target.designation || existingStd.designation || '',
+        company: target.company || existingStd.company || '',
+        jobSector: target.jobSector || existingStd.jobSector || '',
+        workLocation: target.workLocation || existingStd.workLocation || '',
+        experienceYears: target.experienceYears || existingStd.experienceYears || '',
+        linkedin: target.linkedin || existingStd.linkedin || '',
+        activities: target.bio || existingStd.activities || (isGrad ? 'RTEC Graduate' : 'RTEC Student'),
+        address: target.address || existingStd.address || target.currentLocation || '',
+        currentJob: target.currentJob !== undefined ? target.currentJob : (existingStd.currentJob || ''),
+        currentLocation: target.currentLocation !== undefined ? target.currentLocation : (existingStd.currentLocation || '')
+      };
+      setStudents(prev =>
+        prev.map(s =>
+          s.regNo && target.regNo && s.regNo.trim().toLowerCase() === target.regNo.trim().toLowerCase()
+            ? updatedStd
+            : s
+        )
+      );
+      syncEntityToMongo('/api/students', 'POST', updatedStd);
+    } else {
+      const newStd = {
+        id: `std-sub-${target.id}`,
+        serialNo: students.length + 1,
+        name: target.nameEn || target.name,
+        nameBn: target.name,
+        regNo: target.regNo,
+        batch: target.batch,
+        department: target.department,
+        deptBn: target.deptBn,
+        studentType: isGrad ? 'Graduate' : 'Undergraduate',
+        email: target.email,
+        phone: target.phone,
+        bloodGroup: target.bloodGroup || 'A+',
+        avatar: target.avatar,
+        role: isGrad ? 'Verified Graduate Alumni' : 'Verified Student Member',
+        activities: target.bio || (isGrad ? 'RTEC Graduate' : 'RTEC Student'),
+        status: 'Regular',
+        designation: target.designation || '',
+        company: target.company || '',
+        jobSector: target.jobSector || '',
+        workLocation: target.workLocation || '',
+        experienceYears: target.experienceYears || '',
+        linkedin: target.linkedin || '',
+        address: target.address || target.currentLocation || '',
+        currentJob: target.currentJob || '',
+        currentLocation: target.currentLocation || ''
+      };
+      setStudents(prev => [...prev, newStd]);
+      syncEntityToMongo('/api/students', 'POST', newStd);
+    }
+
+    // Push to Alumni Directory ONLY for Graduates (Undergrads stay in Student list only)
+    if (isGrad) {
       const resolvedRole = target.designation || target.currentJob || 'Textile Engineer';
       const resolvedCompany = target.company || target.currentJob || 'Textile Sector';
       const resolvedLocation = target.workLocation || target.currentLocation || 'Bangladesh';
+      const batchLabel = target.batch ? ` — ${target.batch}` : '';
       const newAlum = {
         id: `alm-sub-${target.id}`,
-        name: target.nameEn || target.name,
+        name: `${target.nameEn || target.name}${batchLabel}`,
         nameBn: target.name,
         batch: target.batch,
         department: target.department,
@@ -2122,82 +2186,15 @@ export function AppProvider({ children }) {
         location: resolvedLocation,
         email: target.email,
         phone: target.phone,
+        bloodGroup: target.bloodGroup || '',
         avatar: target.avatar,
         bio: target.bio,
         isVerified: true,
+        isUserCreated: true,
         regNo: target.regNo
       };
       setAlumni(prev => [newAlum, ...prev.filter(a => a.regNo !== target.regNo && a.email !== target.email)]);
       syncEntityToMongo('/api/alumni', 'POST', newAlum);
-
-      // Keep student record in students directory & sync phone/email/bloodGroup
-      setStudents(prev => prev.map(s => {
-        if (s.regNo && target.regNo && s.regNo.trim().toLowerCase() === target.regNo.trim().toLowerCase()) {
-          const updated = {
-            ...s,
-            phone: target.phone || s.phone,
-            email: target.email || s.email,
-            bloodGroup: target.bloodGroup || s.bloodGroup,
-            avatar: target.avatar || s.avatar,
-            address: target.address || s.address || target.currentLocation || '',
-            currentJob: target.currentJob !== undefined ? target.currentJob : (s.currentJob || ''),
-            currentLocation: target.currentLocation !== undefined ? target.currentLocation : (s.currentLocation || '')
-          };
-          syncEntityToMongo('/api/students', 'POST', updated);
-          return updated;
-        }
-        return s;
-      }));
-    } else {
-      const existingStd = students.find(
-        s => s.regNo && target.regNo && s.regNo.trim().toLowerCase() === target.regNo.trim().toLowerCase()
-      );
-      if (existingStd) {
-        const updatedStd = {
-          ...existingStd,
-          phone: target.phone || existingStd.phone,
-          email: target.email || existingStd.email,
-          bloodGroup: target.bloodGroup || existingStd.bloodGroup,
-          avatar: target.avatar || existingStd.avatar,
-          role: 'Verified Student Member',
-          activities: target.bio || existingStd.activities || 'RTEC Student',
-          address: target.address || existingStd.address || target.currentLocation || '',
-          currentJob: target.currentJob !== undefined ? target.currentJob : (existingStd.currentJob || ''),
-          currentLocation: target.currentLocation !== undefined ? target.currentLocation : (existingStd.currentLocation || '')
-        };
-        setStudents(prev =>
-          prev.map(s =>
-            s.regNo && target.regNo && s.regNo.trim().toLowerCase() === target.regNo.trim().toLowerCase()
-              ? updatedStd
-              : s
-          )
-        );
-        syncEntityToMongo('/api/students', 'POST', updatedStd);
-      } else {
-        const newStd = {
-          id: `std-sub-${target.id}`,
-          serialNo: students.length + 1,
-          name: target.nameEn || target.name,
-          nameBn: target.name,
-          regNo: target.regNo,
-          batch: target.batch,
-          department: target.department,
-          deptBn: target.deptBn,
-          studentType: 'Undergraduate',
-          email: target.email,
-          phone: target.phone,
-          bloodGroup: target.bloodGroup || 'A+',
-          avatar: target.avatar,
-          role: 'Verified Student Member',
-          activities: target.bio || 'RTEC Student',
-          status: 'Regular',
-          address: target.address || target.currentLocation || '',
-          currentJob: target.currentJob,
-          currentLocation: target.currentLocation
-        };
-        setStudents(prev => [...prev, newStd]);
-        syncEntityToMongo('/api/students', 'POST', newStd);
-      }
     }
 
     confetti({ particleCount: 90, spread: 70 });
