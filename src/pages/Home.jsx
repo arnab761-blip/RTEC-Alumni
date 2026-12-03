@@ -378,46 +378,46 @@ export default function Home() {
                   </Link>
                 </div>
 
-                {/* Featured Quick Access Cards: CV Hub & Company Reviews */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-5 text-left">
+                {/* Featured Quick Access Cards: CV Hub & Company Reviews (Stacked Vertically) */}
+                <div className="space-y-4 pt-6 max-w-3xl mx-auto text-left">
                   <Link
                     to="/cv-hub"
-                    className="flex items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-[#181715]/85 hover:bg-[#201E1A] border border-[#C5A880]/30 hover:border-[#DE644E]/60 transition group shadow-lg backdrop-blur-sm"
+                    className="plaque-elevated flex items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl border border-[#C5A880]/35 hover:border-[#BD452F]/60 transition group shadow-md"
                   >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <div className="w-11 h-11 rounded-xl bg-[#BD452F]/20 text-[#DE644E] flex items-center justify-center border border-[#BD452F]/35 shrink-0">
-                        <FileText className="w-5 h-5" />
+                    <div className="flex items-center gap-4 min-w-0">
+                      <div className="w-12 h-12 rounded-xl bg-[#BD452F]/12 text-[#BD452F] dark:text-[#DE644E] flex items-center justify-center border border-[#BD452F]/30 shrink-0">
+                        <FileText className="w-6 h-6" />
                       </div>
                       <div className="min-w-0">
-                        <h3 className="font-serif-regal font-bold text-sm sm:text-base text-[#FDFBF7] group-hover:text-[#DFCA9E] transition-colors">
-                          {lang === 'bn' ? 'RTEC CV Hub ও ট্যালেন্ট ফাইন্ডার' : 'RTEC CV Hub & Talent Finder'}
+                        <h3 className="font-serif-regal font-bold text-base sm:text-lg text-[#0C0A09] dark:text-[#FDFBF7] group-hover:text-[#BD452F] dark:group-hover:text-[#DFCA9E] transition-colors">
+                          {lang === 'bn' ? 'RTEC CV Hub' : 'RTEC CV Hub'}
                         </h3>
-                        <p className="text-xs text-[#DCD3C1] line-clamp-1 mt-0.5">
+                        <p className="text-xs sm:text-sm text-[#57534E] dark:text-[#DCD3C1] mt-1">
                           {lang === 'bn' ? 'PDF সিভি আপলোড করুন বা স্কিল দিয়ে ক্যান্ডিডেট খুঁজুন' : 'Upload your PDF CV or search RTEC talent by skill'}
                         </p>
                       </div>
                     </div>
-                    <ArrowRight className="w-4 h-4 text-[#DFCA9E] group-hover:translate-x-1 transition-transform shrink-0" />
+                    <ArrowRight className="w-5 h-5 text-[#854D0E] dark:text-[#DFCA9E] group-hover:translate-x-1 transition-transform shrink-0" />
                   </Link>
 
                   <Link
                     to="/company-reviews"
-                    className="flex items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-[#181715]/85 hover:bg-[#201E1A] border border-[#C5A880]/30 hover:border-emerald-400/60 transition group shadow-lg backdrop-blur-sm"
+                    className="plaque-elevated flex items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl border border-[#C5A880]/35 hover:border-[#1E3A2F]/60 dark:hover:border-emerald-400/60 transition group shadow-md"
                   >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <div className="w-11 h-11 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center border border-emerald-500/35 shrink-0">
-                        <Building2 className="w-5 h-5" />
+                    <div className="flex items-center gap-4 min-w-0">
+                      <div className="w-12 h-12 rounded-xl bg-[#1E3A2F]/12 dark:bg-emerald-500/15 text-[#1E3A2F] dark:text-emerald-300 flex items-center justify-center border border-[#1E3A2F]/30 dark:border-emerald-500/30 shrink-0">
+                        <Building2 className="w-6 h-6" />
                       </div>
                       <div className="min-w-0">
-                        <h3 className="font-serif-regal font-bold text-sm sm:text-base text-[#FDFBF7] group-hover:text-emerald-300 transition-colors">
+                        <h3 className="font-serif-regal font-bold text-base sm:text-lg text-[#0C0A09] dark:text-[#FDFBF7] group-hover:text-[#1E3A2F] dark:group-hover:text-emerald-300 transition-colors">
                           {lang === 'bn' ? 'ফ্যাক্টরি ও কোম্পানি রিভিউ হাব' : 'Factory & Company Review Hub'}
                         </h3>
-                        <p className="text-xs text-[#DCD3C1] line-clamp-1 mt-0.5">
+                        <p className="text-xs sm:text-sm text-[#57534E] dark:text-[#DCD3C1] mt-1">
                           {lang === 'bn' ? 'সিনিয়রদের অভিজ্ঞতা থেকে ফ্যাক্টরি ও কর্মক্ষেত্র জানুন' : 'Real factory & workplace reviews from RTEC seniors'}
                         </p>
                       </div>
                     </div>
-                    <ArrowRight className="w-4 h-4 text-[#DFCA9E] group-hover:translate-x-1 transition-transform shrink-0" />
+                    <ArrowRight className="w-5 h-5 text-[#854D0E] dark:text-[#DFCA9E] group-hover:translate-x-1 transition-transform shrink-0" />
                   </Link>
                 </div>
               </div>
