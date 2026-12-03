@@ -6,6 +6,7 @@ import { useApp } from '../context/AppContext.jsx';
 import { useScrollLock } from '../utils/useScrollLock.js';
 import { uploadPdfToCloudinary, formatBytes } from '../utils/cloudinaryUpload.js';
 import UserAvatar from '../components/UserAvatar.jsx';
+import ComboSelect from '../components/ComboSelect.jsx';
 import {
   FileText,
   Search,
@@ -754,24 +755,42 @@ export default function CVHub() {
                 </div>
 
                 {/* Action Buttons */}
-                <div className="grid grid-cols-2 gap-2.5 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => handleProtectedAction(() => setPreviewCV(cv))}
-                    className="px-3 py-2 rounded-xl bg-[#FAF9F6] dark:bg-[#141311] border border-[#C5A880]/35 hover:border-[#C5A880] text-xs font-bold text-[#1C1917] dark:text-[#FDFBF7] flex items-center justify-center gap-1.5 cursor-pointer transition"
-                  >
-                    {isVerifiedMember ? <Eye className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5 text-amber-600" />}
-                    <span>{isBn ? 'প্রিভিউ সিভি' : 'Preview CV'}</span>
-                  </button>
+                <div className="space-y-2 pt-2">
+                  {(cv.cvFileUrl || cv.externalLink) && (
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => handleProtectedAction(() => setPreviewCV(cv))}
+                        className="px-3 py-2 rounded-xl bg-[#FAF9F6] dark:bg-[#141311] border border-[#C5A880]/35 hover:border-[#C5A880] text-xs font-bold text-[#1C1917] dark:text-[#FDFBF7] flex items-center justify-center gap-1.5 cursor-pointer transition"
+                      >
+                        {isVerifiedMember ? <Eye className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5 text-amber-600" />}
+                        <span>{isBn ? 'সিভি দেখুন' : 'Preview CV'}</span>
+                      </button>
 
-                  <button
-                    type="button"
-                    onClick={() => handleDownloadCV(cv)}
-                    className="btn-agency px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    {isVerifiedMember ? <Download className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
-                    <span>{isBn ? 'ডাউনলোড' : 'Download'}</span>
-                  </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadCV(cv)}
+                        className="btn-agency px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        {isVerifiedMember ? <Download className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                        <span>{isBn ? 'ডাউনলোড' : 'Download'}</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {cv.externalLink && (
+                    <button
+                      type="button"
+                      onClick={() => handleProtectedAction(() => {
+                        const url = cv.externalLink.startsWith('http') ? cv.externalLink : `https://${cv.externalLink}`;
+                        window.open(url, '_blank', 'noopener,noreferrer');
+                      })}
+                      className="w-full px-3 py-1.5 rounded-xl bg-[#1E3A2F]/10 dark:bg-emerald-500/10 border border-[#1E3A2F]/25 dark:border-emerald-500/25 hover:border-[#1E3A2F]/50 text-xs font-bold text-[#1E3A2F] dark:text-emerald-300 flex items-center justify-center gap-1.5 cursor-pointer transition"
+                    >
+                      {isVerifiedMember ? <ExternalLink className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5 text-amber-600" />}
+                      <span>{isBn ? 'পোর্টফোলিও / ড্রাইভ লিংক দেখুন' : 'View Portfolio / Drive Link'}</span>
+                    </button>
+                  )}
                 </div>
               </motion.div>
             );
@@ -858,7 +877,7 @@ export default function CVHub() {
 
                 <div>
                   <label className="block text-[11px] text-[#57534E] dark:text-[#A89884] mb-1">
-                    {isBn ? 'অথবা Google Drive / Portfolio লিংক (ঐচ্ছিক)' : 'Or Google Drive / Portfolio Link (Optional)'}
+                    {isBn ? 'পোর্টফোলিও / গুগল ড্রাইভ লিংক (ঐচ্ছিক — PDF সিভির সাথেই দেখাবে)' : 'Portfolio / Google Drive Link (Optional — shown alongside your PDF CV)'}
                   </label>
                   <input
                     type="url"
@@ -998,23 +1017,21 @@ export default function CVHub() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold mb-1">{isBn ? 'অ্যাভেইলেবিলিটি স্ট্যাটাস' : 'Availability Status'}</label>
-                  <select
+                  <ComboSelect
                     value={form.availability}
-                    onChange={(e) => setForm(prev => ({ ...prev, availability: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#121110] border border-[#C5A880]/25 text-xs"
-                  >
-                    {AVAILABILITY_STATUSES.map(a => <option key={a} value={a}>{a}</option>)}
-                  </select>
+                    onChange={(val) => setForm(prev => ({ ...prev, availability: val }))}
+                    options={AVAILABILITY_STATUSES}
+                    placeholder={isBn ? 'লিখুন বা তালিকা থেকে বেছে নিন' : 'Type or choose from list'}
+                  />
                 </div>
                 <div>
                   <label className="block text-xs font-bold mb-1">{isBn ? 'পছন্দের জব লোকেশন' : 'Preferred Job Location'}</label>
-                  <select
+                  <ComboSelect
                     value={form.preferredLocation}
-                    onChange={(e) => setForm(prev => ({ ...prev, preferredLocation: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#121110] border border-[#C5A880]/25 text-xs"
-                  >
-                    {LOCATION_OPTIONS.map(loc => <option key={loc} value={loc}>{loc}</option>)}
-                  </select>
+                    onChange={(val) => setForm(prev => ({ ...prev, preferredLocation: val }))}
+                    options={LOCATION_OPTIONS}
+                    placeholder={isBn ? 'লোকেশন লিখুন (যেমন Dhaka, Gazipur)' : 'Type location (e.g. Dhaka, Gazipur)'}
+                  />
                 </div>
                 <div>
                   <label className="block text-xs font-bold mb-1">{isBn ? 'ফোন নম্বর' : 'Phone Number'}</label>
@@ -1108,6 +1125,17 @@ export default function CVHub() {
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
+                {previewCV.externalLink && (
+                  <a
+                    href={previewCV.externalLink.startsWith('http') ? previewCV.externalLink : `https://${previewCV.externalLink}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-lg bg-[#1E3A2F]/12 text-[#1E3A2F] dark:text-emerald-300 border border-[#1E3A2F]/25 text-xs font-bold flex items-center gap-1.5"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>{isBn ? 'পোর্টফোলিও' : 'Portfolio'}</span>
+                  </a>
+                )}
                 <button
                   type="button"
                   onClick={() => handleDownloadCV(previewCV)}

@@ -242,7 +242,7 @@ export default function Students() {
           <div className="p-4 rounded-xl plaque-elevated text-center border border-[#C5A880]/20">
             <span className="text-2xl sm:text-3xl font-serif-regal font-black text-[#DFCA9E]">08</span>
             <p className="text-[11px] font-mono-tech text-[#A89884] mt-1">
-              {lang === 'bn' ? 'সক্রিয় শিক্ষাবর্ষ ব্যাচ' : 'Active Batches'}
+              {lang === 'bn' ? 'মোট ব্যাচ' : 'Total Batches'}
             </p>
           </div>
           <div className="p-4 rounded-xl plaque-elevated text-center border border-[#C5A880]/20">

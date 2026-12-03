@@ -29,6 +29,7 @@ const CompanyReviewSchema = new mongoose.Schema(
     showBatchWhenAnonymous: { type: Boolean, default: true },
     authorName: { type: String, default: '' },
     authorBatch: { type: String, default: '' },
+    authorStatus: { type: String, default: 'alumni' },
     authorAvatar: { type: String, default: '' },
     isVerified: { type: Boolean, default: true },
     helpfulVotes: { type: [String], default: [] },

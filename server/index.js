@@ -157,11 +157,12 @@ const sanitizeReviewForPublic = (review) => {
   const obj = typeof review.toObject === 'function' ? review.toObject() : { ...review };
   const ownerHash = obj.ownerHash || hashOwnerEmail(obj.userEmail);
   if (obj.isAnonymous) {
+    const isStudent = obj.authorStatus === 'student';
     return {
       ...obj,
       userEmail: '',
       ownerHash,
-      authorName: 'Verified RTEC Alumni (Anonymous)',
+      authorName: isStudent ? 'Verified RTEC Student (Anonymous)' : 'Verified RTEC Alumni (Anonymous)',
       authorAvatar: '',
       authorBatch: obj.showBatchWhenAnonymous === false ? '' : (obj.authorBatch || '')
     };

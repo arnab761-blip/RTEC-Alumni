@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../context/AppContext.jsx';
 import { useScrollLock } from '../utils/useScrollLock.js';
 import UserAvatar from '../components/UserAvatar.jsx';
+import ComboSelect from '../components/ComboSelect.jsx';
 import {
   Building2,
   Search,
@@ -54,6 +55,20 @@ const RATING_CRITERIA = [
   { key: 'learningGrowth', labelEn: 'Learning & Career Growth', labelBn: 'শেখা ও ক্যারিয়ার গ্রোথ' },
   { key: 'workLifeBalance', labelEn: 'Work-Life Balance', labelBn: 'ওয়ার্ক-লাইফ ব্যালেন্স' }
 ];
+
+const isGraduateBatch = (batchStr = '') => {
+  const b = String(batchStr || '').toLowerCase();
+  return (
+    b.includes('1st') ||
+    b.includes('2nd') ||
+    b.includes('3rd') ||
+    b.includes('১ম') ||
+    b.includes('২য়') ||
+    b.includes('২য়') ||
+    b.includes('৩য়') ||
+    b.includes('৩য়')
+  );
+};
 
 async function computeOwnerHash(email) {
   const clean = String(email || '').toLowerCase().trim();
@@ -120,6 +135,9 @@ export default function CompanyReviews() {
     deleteCompanyReview,
     toggleReviewHelpful,
     user,
+    students = [],
+    alumni = [],
+    mySubmission,
     lang = 'en',
     isAdminEmail
   } = useApp();
@@ -128,6 +146,27 @@ export default function CompanyReviews() {
   const userEmailLower = (user?.email || '').toLowerCase().trim();
   const isLoggedIn = Boolean(user && user.role && user.role !== 'guest' && userEmailLower);
   const isAuthorizedAdmin = Boolean(user?.role === 'admin' && isAdminEmail?.(user?.email));
+
+  const matchedStudent = useMemo(() => {
+    if (!userEmailLower && !user?.regNo) return null;
+    return students.find(s =>
+      (userEmailLower && s.email?.toLowerCase().trim() === userEmailLower) ||
+      (user?.regNo && s.regNo?.toLowerCase().trim() === user.regNo.toLowerCase().trim())
+    ) || null;
+  }, [students, userEmailLower, user?.regNo]);
+
+  const matchedAlumni = useMemo(() => {
+    if (!userEmailLower) return null;
+    return alumni.find(a => a.email?.toLowerCase().trim() === userEmailLower && a.isVerified !== false) || null;
+  }, [alumni, userEmailLower]);
+
+  const userBatch = mySubmission?.batch || matchedStudent?.batch || matchedAlumni?.batch || user?.batch || '';
+  const isCurrentUserGraduate = Boolean(
+    matchedStudent?.studentType === 'graduate' ||
+    mySubmission?.studentType === 'graduate' ||
+    isGraduateBatch(userBatch) ||
+    (matchedAlumni && isGraduateBatch(matchedAlumni.batch || userBatch))
+  );
 
   const [myOwnerHash, setMyOwnerHash] = useState('');
   useEffect(() => {
@@ -292,7 +331,7 @@ export default function CompanyReviews() {
     e.preventDefault();
     if (!isLoggedIn) return;
     if (!form.companyName.trim() || !form.pros.trim() || !form.cons.trim()) {
-      showToast(isBn ? 'কোম্পানির নাম, Pros এবং Cons লিখুন' : 'Please fill in Company Name, Pros, and Cons', 'error');
+      showToast(isBn ? 'কোম্পানির নাম, ভালো দিক ও খারাপ দিক লিখুন' : 'Please fill in Company Name, Good Things, and Challenges', 'error');
       return;
     }
     setSubmitting(true);
@@ -302,8 +341,9 @@ export default function CompanyReviews() {
         ...form,
         userId: user?.id || '',
         userEmail: userEmailLower,
-        authorName: user?.name || 'RTEC Alumni',
-        authorBatch: user?.batch || '',
+        authorName: user?.name || 'RTEC Member',
+        authorBatch: userBatch,
+        authorStatus: isCurrentUserGraduate ? 'alumni' : 'student',
         authorAvatar: user?.avatar || '',
         isVerified: true
       });
@@ -501,13 +541,28 @@ export default function CompanyReviews() {
                       )}
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-bold text-sm text-[#0C0A09] dark:text-[#FDFBF7]">
-                            {rev.isAnonymous ? (isBn ? 'Verified RTEC Alumni (গোপন)' : 'Verified RTEC Alumni (Anonymous)') : rev.authorName}
-                          </span>
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono-tech font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-                            <ShieldCheck className="w-3 h-3" />
-                            {rev.isAnonymous ? 'Verified Alumni • Anonymous' : 'Verified Alumni'}
-                          </span>
+                          {(() => {
+                            const isAlumniReviewer = rev.authorStatus
+                              ? rev.authorStatus === 'alumni'
+                              : isGraduateBatch(rev.authorBatch || '');
+                            const anonName = isAlumniReviewer
+                              ? (isBn ? 'Verified RTEC Alumni (গোপন)' : 'Verified RTEC Alumni (Anonymous)')
+                              : (isBn ? 'Verified RTEC Student (গোপন)' : 'Verified RTEC Student (Anonymous)');
+                            const badgeText = rev.isAnonymous
+                              ? (isAlumniReviewer ? 'Verified Alumni • Anonymous' : 'Verified Student • Anonymous')
+                              : (isAlumniReviewer ? 'Verified Alumni' : 'Verified Student');
+                            return (
+                              <>
+                                <span className="font-bold text-sm text-[#0C0A09] dark:text-[#FDFBF7]">
+                                  {rev.isAnonymous ? anonName : rev.authorName}
+                                </span>
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono-tech font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                                  <ShieldCheck className="w-3 h-3" />
+                                  {badgeText}
+                                </span>
+                              </>
+                            );
+                          })()}
                         </div>
                         <p className="text-xs text-[#57534E] dark:text-[#A89884] mt-0.5">
                           {[rev.reviewerRole, rev.reviewerDept, rev.employmentStatus, rev.authorBatch].filter(Boolean).join(' • ')}
@@ -547,12 +602,12 @@ export default function CompanyReviews() {
                     </div>
                   </div>
 
-                  {/* Pros & Cons */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Good Things (Top) & Challenges (Bottom) */}
+                  <div className="space-y-3">
                     <div className="p-3.5 rounded-xl bg-emerald-500/8 border border-emerald-500/25 space-y-1">
                       <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
                         <ThumbsUp className="w-3.5 h-3.5" />
-                        <span>{isBn ? 'ভালো দিক (Pros)' : 'Pros'}</span>
+                        <span>{isBn ? 'ভালো দিক' : 'Good Things'}</span>
                       </div>
                       <p className="text-xs sm:text-sm text-[#1C1917] dark:text-[#EDE8DF] leading-relaxed whitespace-pre-line">
                         {rev.pros}
@@ -562,7 +617,7 @@ export default function CompanyReviews() {
                     <div className="p-3.5 rounded-xl bg-amber-500/8 border border-amber-500/25 space-y-1">
                       <div className="flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-300">
                         <ThumbsDown className="w-3.5 h-3.5" />
-                        <span>{isBn ? 'চ্যালেঞ্জিং বা খারাপ দিক (Cons)' : 'Cons'}</span>
+                        <span>{isBn ? 'খারাপ / কঠিন দিক' : 'Bad Things / Challenges'}</span>
                       </div>
                       <p className="text-xs sm:text-sm text-[#1C1917] dark:text-[#EDE8DF] leading-relaxed whitespace-pre-line">
                         {rev.cons}
@@ -789,14 +844,13 @@ export default function CompanyReviews() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold mb-1">{isBn ? 'সেক্টর / ধরন' : 'Company Type / Sector'}</label>
-                  <select
+                  <label className="block text-xs font-bold mb-1">{isBn ? 'কোম্পানির ধরন / সেক্টর' : 'Company Type / Sector'}</label>
+                  <ComboSelect
                     value={form.companyType}
-                    onChange={(e) => setForm(prev => ({ ...prev, companyType: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#121110] border border-[#C5A880]/25 text-xs"
-                  >
-                    {COMPANY_SECTORS.filter(s => s !== 'All').map(s => <option key={s} value={s}>{s}</option>)}
-                  </select>
+                    onChange={(val) => setForm(prev => ({ ...prev, companyType: val }))}
+                    options={COMPANY_SECTORS.filter(s => s !== 'All')}
+                    placeholder={isBn ? 'লিখুন বা তালিকা থেকে বেছে নিন' : 'Type or choose company type'}
+                  />
                 </div>
 
                 <div>
@@ -852,31 +906,31 @@ export default function CompanyReviews() {
                 ))}
               </div>
 
-              {/* Pros & Cons */}
+              {/* Good Things & Bad Things / Challenges */}
               <div>
                 <label className="block text-xs font-bold mb-1 text-emerald-700 dark:text-emerald-400">
-                  {isBn ? 'ভালো দিকগুলো (Pros) *' : 'Pros (Good things) *'}
+                  {isBn ? 'ভালো দিকগুলো *' : 'What is Good Here (Good Things) *'}
                 </label>
                 <textarea
                   rows={2}
                   required
                   value={form.pros}
                   onChange={(e) => setForm(prev => ({ ...prev, pros: e.target.value }))}
-                  placeholder={isBn ? 'কাজের পরিবেশ, টিম সাপোর্ট বা শেখার সুযোগ...' : 'Work environment, learning opportunities, timely salary...'}
+                  placeholder={isBn ? 'ভালো বেতন, সাহায্যকারী সিনিয়র, ভালো পরিবেশ...' : 'Good salary, helpful seniors, friendly environment...'}
                   className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#121110] border border-[#C5A880]/25 text-xs"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-bold mb-1 text-amber-700 dark:text-amber-400">
-                  {isBn ? 'খারাপ বা চ্যালেঞ্জিং দিকগুলো (Cons) *' : 'Cons (Challenges) *'}
+                  {isBn ? 'খারাপ বা কঠিন দিকগুলো *' : 'What is Bad / Difficult Here (Challenges) *'}
                 </label>
                 <textarea
                   rows={2}
                   required
                   value={form.cons}
                   onChange={(e) => setForm(prev => ({ ...prev, cons: e.target.value }))}
-                  placeholder={isBn ? 'দীর্ঘ কর্মঘণ্টা, যাতায়াত বা কাজের চাপ...' : 'Long working hours, commute, work pressure...'}
+                  placeholder={isBn ? 'দীর্ঘ ডিউটি, যাতায়াত সমস্যা, কাজের চাপ...' : 'Long duty hours, far from city, high work pressure...'}
                   className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#121110] border border-[#C5A880]/25 text-xs"
                 />
               </div>
