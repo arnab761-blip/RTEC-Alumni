@@ -30,7 +30,8 @@ import {
   Moon,
   Coffee,
   UtensilsCrossed,
-  Heart
+  Heart,
+  FileText
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import UserAvatar from './UserAvatar.jsx';
@@ -160,6 +161,8 @@ export default function Navbar() {
   const archiveLinks = [
     { to: '/student-portal', labelBn: 'স্টুডেন্ট প্রোফাইল', labelEn: 'Student Profile', icon: GraduationCap, descBn: 'শিক্ষার্থীদের প্রোফাইল ও তথ্য জমা', descEn: 'View or update your student profile' },
     { to: '/jobs', labelBn: 'ক্যারিয়ার ও জব বোর্ড', labelEn: 'Career & Job Board', icon: Briefcase, descBn: 'চাকরির সুযোগ ও অ্যালামনাই রেফারেল', descEn: 'Textile jobs & alumni referrals' },
+    { to: '/cv-hub', labelBn: 'CV Hub ও ট্যালেন্ট ফাইন্ডার', labelEn: 'CV Hub', icon: FileText, descBn: 'RTEC সিভি আপলোড ও ট্যালেন্ট সার্চ', descEn: 'Upload & search RTEC CVs' },
+    { to: '/company-reviews', labelBn: 'ফ্যাক্টরি ও কোম্পানি রিভিউ', labelEn: 'Company Reviews', icon: Building2, descBn: 'ফ্যাক্টরি ও কর্মক্ষেত্রের সৎ রিভিউ', descEn: 'Factory & workplace insights' },
     { to: '/mentorship', labelBn: 'সিনিয়র মেন্টরশিপ', labelEn: 'Mentorship', icon: Compass, descBn: 'অভিজ্ঞ গ্র্যাজুয়েটদের পরামর্শ ও দিকনির্দেশনা', descEn: 'Guidance from senior engineers' },
     { to: '/forum', labelBn: 'অভিজ্ঞতা ও প্রশ্নোত্তর', labelEn: 'Experience Share', icon: MessageSquareQuote, descBn: 'সিনিয়রদের অভিজ্ঞতা ও প্রশ্নোত্তর ফোরাম', descEn: 'Alumni insights, stories & Q&A' },
     { to: '/gallery', labelBn: 'ক্যাম্পাস গ্যালারি', labelEn: 'Campus Archive', icon: ImageIcon, descBn: 'ক্যাম্পাস জীবন ও স্মরণীয় মুহূর্ত', descEn: 'Campus life & memorable photos' },

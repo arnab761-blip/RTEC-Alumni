@@ -17,7 +17,11 @@ import {
   Droplet,
   Globe,
   Image as ImageIcon,
-  Save
+  Save,
+  FileText,
+  Trash2,
+  ExternalLink,
+  Upload
 } from 'lucide-react';
 import UserAvatar from '../components/UserAvatar.jsx';
 
@@ -57,9 +61,17 @@ export default function Profile() {
     mySubmission: appMySubmission,
     mySubmissionId,
     updateOwnProfile,
+    cvs = [],
+    deleteCV,
     lang,
     apiBaseUrl = ''
   } = useApp();
+
+  const myCV = useMemo(() => {
+    const cleanEmail = (user?.email || '').toLowerCase().trim();
+    if (!cleanEmail) return null;
+    return cvs.find(c => (c.userEmail || '').toLowerCase().trim() === cleanEmail) || null;
+  }, [cvs, user?.email]);
 
   const mySubmission = appMySubmission || studentSubmissions.find(
     (s) => (user?.email && s.email?.toLowerCase().trim() === user.email?.toLowerCase().trim()) ||
@@ -675,6 +687,71 @@ export default function Profile() {
               </a>
             </div>
           )}
+
+          {/* My CV / Resume Link Card */}
+          <div className="pt-4 border-t border-[#C5A880]/20">
+            <div className="p-4 rounded-xl bg-[#FAF9F6] dark:bg-slate-900/80 border border-[#C5A880]/30 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#BD452F]/15 text-[#BD452F] dark:text-[#DE644E] flex items-center justify-center shrink-0 border border-[#BD452F]/25">
+                  <FileText className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-[#0C0A09] dark:text-white flex items-center gap-2">
+                    <span>{lang === 'bn' ? 'আমার সিভি / রেজুমে (CV Hub)' : 'My CV / Resume (CV Hub)'}</span>
+                    {myCV && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-mono-tech bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                        {myCV.availability || 'Published'}
+                      </span>
+                    )}
+                  </h4>
+                  {myCV ? (
+                    <p className="text-xs text-[#57534E] dark:text-slate-400 mt-0.5">
+                      {myCV.cvFileName || (lang === 'bn' ? 'এক্সটার্নাল সিভি লিংক সংযুক্ত' : 'External CV link attached')}
+                      {Array.isArray(myCV.targetRoles) && myCV.targetRoles.length > 0 ? ` • ${myCV.targetRoles.slice(0, 2).join(', ')}` : ''}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-[#57534E] dark:text-slate-400 mt-0.5">
+                      {lang === 'bn'
+                        ? 'সিনিয়র অ্যালামনাই ও রিক্রুটারদের কাছে পৌঁছাতে আপনার PDF সিভি আপলোড করুন।'
+                        : 'Upload your PDF CV so senior alumni & recruiters can find you.'}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {myCV && (myCV.cvFileUrl || myCV.externalLink) && (
+                  <a
+                    href={myCV.cvFileUrl || myCV.externalLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-[#C5A880]/30 text-xs font-bold text-[#1C1917] dark:text-white inline-flex items-center gap-1.5 hover:border-[#C5A880]"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>{lang === 'bn' ? 'দেখুন' : 'View'}</span>
+                  </a>
+                )}
+                <Link
+                  to="/cv-hub"
+                  className="btn-agency px-3.5 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5"
+                >
+                  {myCV ? <Edit3 className="w-3.5 h-3.5" /> : <Upload className="w-3.5 h-3.5" />}
+                  <span>{myCV ? (lang === 'bn' ? 'সিভি আপডেট' : 'Update CV') : (lang === 'bn' ? 'সিভি আপলোড' : 'Upload CV')}</span>
+                </Link>
+                {myCV && (
+                  <button
+                    type="button"
+                    onClick={() => deleteCV?.(myCV.id)}
+                    className="px-3 py-1.5 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/25 text-xs font-bold inline-flex items-center gap-1 cursor-pointer hover:bg-red-500/20"
+                    title={lang === 'bn' ? 'সিভি রিমুভ করুন' : 'Remove CV'}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>{lang === 'bn' ? 'রিমুভ' : 'Remove'}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
 
       </div>

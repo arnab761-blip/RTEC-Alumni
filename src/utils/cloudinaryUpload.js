@@ -199,3 +199,73 @@ export async function uploadCompressedImageToCloudinary(file, options = {}) {
     compressedSize: compressed.compressedSize
   };
 }
+
+const MAX_PDF_BYTES = 5 * 1024 * 1024; // 5 MB
+
+/**
+ * Validates and uploads a PDF CV file to Cloudinary.
+ * Uses 'auto' resource type so Cloudinary serves it cleanly for both inline preview & download.
+ */
+export async function uploadPdfToCloudinary(file, options = {}) {
+  const {
+    apiBaseUrl = '',
+    folder = 'rtec-alumni/cvs',
+    onProgress
+  } = options;
+
+  if (!file) {
+    throw new Error('Please select a PDF file.');
+  }
+
+  const isPdfType = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+  if (!isPdfType) {
+    throw new Error('Only PDF format (.pdf) is supported for CV upload.');
+  }
+
+  if (file.size > MAX_PDF_BYTES) {
+    throw new Error(`PDF file size must be under 5 MB (selected: ${formatBytes(file.size)}).`);
+  }
+
+  const envCloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
+  const envPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
+
+  const formData = new FormData();
+  formData.append('file', file, file.name || 'cv.pdf');
+
+  let uploadUrl = '';
+
+  if (envCloudName && envPreset) {
+    uploadUrl = `https://api.cloudinary.com/v1_1/${envCloudName}/auto/upload`;
+    formData.append('upload_preset', envPreset);
+    formData.append('folder', folder);
+  } else {
+    const cleanBase = String(apiBaseUrl || '').replace(/\/+$/, '');
+    const sigRes = await fetch(`${cleanBase}/api/cloudinary-signature`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ folder })
+    });
+    const sigData = await sigRes.json().catch(() => ({}));
+    if (!sigRes.ok || !sigData.success) {
+      throw new Error(
+        sigData.error ||
+        'Cloudinary is not configured. Please add Cloudinary credentials.'
+      );
+    }
+
+    uploadUrl = `https://api.cloudinary.com/v1_1/${sigData.cloudName}/auto/upload`;
+    formData.append('api_key', sigData.apiKey);
+    formData.append('timestamp', String(sigData.timestamp));
+    formData.append('signature', sigData.signature);
+    formData.append('folder', sigData.folder);
+  }
+
+  const result = await uploadFormDataWithProgress(uploadUrl, formData, onProgress);
+
+  return {
+    url: result.secure_url,
+    publicId: result.public_id,
+    fileName: file.name || 'cv.pdf',
+    fileSize: file.size
+  };
+}

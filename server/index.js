@@ -23,6 +23,8 @@ import { MentorshipRequest } from './models/MentorshipRequest.js';
 import { EventRegistration } from './models/EventRegistration.js';
 import { JobApplication } from './models/JobApplication.js';
 import { VisitorLog } from './models/VisitorLog.js';
+import { CV } from './models/CV.js';
+import { CompanyReview } from './models/CompanyReview.js';
 import fs from 'fs';
 import crypto from 'crypto';
 import {
@@ -144,6 +146,32 @@ mongoose.connection.on('reconnected', () => {
   console.log('[MongoDB] Reconnected to Atlas.');
 });
 
+const hashOwnerEmail = (email) => {
+  const clean = String(email || '').toLowerCase().trim();
+  if (!clean) return '';
+  return crypto.createHash('sha256').update(clean).digest('hex').slice(0, 24);
+};
+
+const sanitizeReviewForPublic = (review) => {
+  if (!review) return review;
+  const obj = typeof review.toObject === 'function' ? review.toObject() : { ...review };
+  const ownerHash = obj.ownerHash || hashOwnerEmail(obj.userEmail);
+  if (obj.isAnonymous) {
+    return {
+      ...obj,
+      userEmail: '',
+      ownerHash,
+      authorName: 'Verified RTEC Alumni (Anonymous)',
+      authorAvatar: '',
+      authorBatch: obj.showBatchWhenAnonymous === false ? '' : (obj.authorBatch || '')
+    };
+  }
+  return {
+    ...obj,
+    ownerHash
+  };
+};
+
 // Middleware helper
 const requireDb = (req, res, next) => {
   if (!isDbConnected) {
@@ -242,7 +270,7 @@ app.get('/api/bootstrap', requireDb, async (req, res) => {
       );
     }
 
-    const [students, alumni, teachers, events, jobs, news, submissions, disputes, adminEmailDocs, settingsDocs, forumPosts, memories, contacts, mentorshipRequests, eventRegistrations, jobApplications] = await Promise.all([
+    const [students, alumni, teachers, events, jobs, news, submissions, disputes, adminEmailDocs, settingsDocs, forumPosts, memories, contacts, mentorshipRequests, eventRegistrations, jobApplications, cvs, rawCompanyReviews] = await Promise.all([
       Student.find({}).sort({ serialNo: 1, batch: 1, regNo: 1 }).lean(),
       Alumni.find({}).sort({ batch: 1, name: 1 }).lean(),
       Teacher.find({}).sort({ order: 1 }).lean(),
@@ -258,8 +286,12 @@ app.get('/api/bootstrap', requireDb, async (req, res) => {
       ContactMessage.find({}).sort({ createdAt: -1 }).lean(),
       MentorshipRequest.find({}).sort({ createdAt: -1 }).lean(),
       EventRegistration.find({}).sort({ createdAt: -1 }).lean(),
-      JobApplication.find({}).sort({ createdAt: -1 }).lean()
+      JobApplication.find({}).sort({ createdAt: -1 }).lean(),
+      CV.find({}).sort({ updatedAt: -1 }).lean(),
+      CompanyReview.find({}).sort({ createdAt: -1 }).lean()
     ]);
+
+    const companyReviews = (rawCompanyReviews || []).map(sanitizeReviewForPublic);
 
     const settingsMap = {};
     (settingsDocs || []).forEach(s => { settingsMap[s.key] = s.value; });
@@ -286,6 +318,8 @@ app.get('/api/bootstrap', requireDb, async (req, res) => {
         mentorshipRequests,
         eventRegistrations,
         jobApplications,
+        cvs,
+        companyReviews,
         adminEmails,
         contact: settingsMap['footerContact'] || null,
         collegeLogo: settingsMap['collegeLogo'] || null,
@@ -1134,6 +1168,147 @@ app.delete('/api/job-applications/:id', requireDb, async (req, res) => {
   try {
     await JobApplication.findOneAndDelete({ id: req.params.id });
     res.json({ success: true, message: 'Job application removed' });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ==========================================================
+// 16B. RTEC CV HUB & TALENT FINDER
+// ==========================================================
+app.get('/api/cvs', requireDb, async (req, res) => {
+  try {
+    const cvs = await CV.find({}).sort({ updatedAt: -1 }).lean();
+    res.json({ success: true, count: cvs.length, cvs });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/cvs', requireDb, async (req, res) => {
+  try {
+    const data = req.body || {};
+    const cleanEmail = String(data.userEmail || data.email || '').toLowerCase().trim();
+    if (!cleanEmail || !data.fullName) {
+      return res.status(400).json({ success: false, error: 'Full name and user email are required.' });
+    }
+    if (!data.cvFileUrl && !data.externalLink) {
+      return res.status(400).json({ success: false, error: 'Please upload a PDF CV or provide a Drive/Portfolio link.' });
+    }
+    const cvId = data.id || `cv-${cleanEmail.replace(/[^a-z0-9]/g, '-')}`;
+    const payload = {
+      ...data,
+      id: cvId,
+      userEmail: cleanEmail
+    };
+    const cv = await CV.findOneAndUpdate(
+      { $or: [{ id: cvId }, { userEmail: cleanEmail }] },
+      { $set: payload },
+      { new: true, upsert: true }
+    );
+    res.json({ success: true, cv });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.delete('/api/cvs/:id', requireDb, async (req, res) => {
+  try {
+    await CV.findOneAndDelete({ id: req.params.id });
+    res.json({ success: true, message: 'CV removed successfully.' });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ==========================================================
+// 16C. FACTORY & COMPANY REVIEW HUB
+// ==========================================================
+app.get('/api/company-reviews', requireDb, async (req, res) => {
+  try {
+    const reviews = await CompanyReview.find({}).sort({ createdAt: -1 }).lean();
+    res.json({
+      success: true,
+      count: reviews.length,
+      companyReviews: reviews.map(sanitizeReviewForPublic)
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/company-reviews', requireDb, async (req, res) => {
+  try {
+    const data = req.body || {};
+    const cleanEmail = String(data.userEmail || '').toLowerCase().trim();
+    const companyName = String(data.companyName || '').trim();
+    if (!cleanEmail || !companyName) {
+      return res.status(400).json({ success: false, error: 'Company name and user email are required.' });
+    }
+    const reviewId = data.id || `crev-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const companySlug = companyName.toLowerCase().replace(/\s+/g, ' ').trim();
+    const ownerHash = hashOwnerEmail(cleanEmail);
+
+    const payload = {
+      ...data,
+      id: reviewId,
+      userEmail: cleanEmail,
+      ownerHash,
+      companyName,
+      companySlug
+    };
+
+    const existing = await CompanyReview.findOne({ id: reviewId });
+    if (existing && existing.userEmail !== cleanEmail) {
+      const adminDoc = await AdminEmail.findOne({ email: cleanEmail });
+      const isSuperAdmin = SUPER_ADMIN_EMAILS.includes(cleanEmail);
+      if (!adminDoc && !isSuperAdmin) {
+        return res.status(403).json({ success: false, error: 'You can only edit your own review.' });
+      }
+    }
+
+    const saved = await CompanyReview.findOneAndUpdate(
+      { id: reviewId },
+      { $set: payload },
+      { new: true, upsert: true }
+    );
+    res.json({ success: true, review: sanitizeReviewForPublic(saved) });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/company-reviews/:id/helpful', requireDb, async (req, res) => {
+  try {
+    const voter = String(req.body?.voterId || req.body?.userEmail || '').toLowerCase().trim();
+    if (!voter) {
+      return res.status(400).json({ success: false, error: 'Voter identifier required.' });
+    }
+    const voterHash = hashOwnerEmail(voter);
+    const review = await CompanyReview.findOne({ id: req.params.id });
+    if (!review) {
+      return res.status(404).json({ success: false, error: 'Review not found.' });
+    }
+    const votes = Array.isArray(review.helpfulVotes) ? [...review.helpfulVotes] : [];
+    const idx = votes.indexOf(voterHash);
+    if (idx >= 0) {
+      votes.splice(idx, 1);
+    } else {
+      votes.push(voterHash);
+    }
+    review.helpfulVotes = votes;
+    review.helpfulCount = votes.length;
+    await review.save();
+    res.json({ success: true, review: sanitizeReviewForPublic(review) });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.delete('/api/company-reviews/:id', requireDb, async (req, res) => {
+  try {
+    await CompanyReview.findOneAndDelete({ id: req.params.id });
+    res.json({ success: true, message: 'Review deleted.' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }

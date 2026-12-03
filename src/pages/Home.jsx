@@ -1136,6 +1136,49 @@ export default function Home() {
                 </p>
               </div>
             )}
+
+            {/* Quick Access Cards: CV Hub & Company Reviews */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6 pt-6 border-t border-[#C5A880]/20">
+              <Link
+                to="/cv-hub"
+                className="flex items-center justify-between gap-4 p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#141311] hover:bg-[#F0EAE1] dark:hover:bg-[#1E1C18] border border-[#C5A880]/25 hover:border-[#BD452F]/50 transition group shadow-sm"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#BD452F]/12 text-[#BD452F] dark:text-[#DE644E] flex items-center justify-center border border-[#BD452F]/25 shrink-0">
+                    <FileText className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="font-serif-regal font-bold text-sm sm:text-base text-[#0C0A09] dark:text-[#FDFBF7] group-hover:text-[#BD452F] dark:group-hover:text-[#DFCA9E] transition-colors">
+                      {lang === 'bn' ? 'RTEC CV Hub ও ট্যালেন্ট ফাইন্ডার' : 'RTEC CV Hub & Talent Finder'}
+                    </h4>
+                    <p className="text-xs text-[#57534E] dark:text-[#A89884] truncate">
+                      {lang === 'bn' ? 'সিভি আপলোড করুন বা স্কিল দিয়ে ক্যান্ডিডেট খুঁজুন' : 'Upload your PDF CV or search RTEC talent by skill'}
+                    </p>
+                  </div>
+                </div>
+                <ArrowRight className="w-4 h-4 text-[#8C734B] group-hover:translate-x-1 transition-transform shrink-0" />
+              </Link>
+
+              <Link
+                to="/company-reviews"
+                className="flex items-center justify-between gap-4 p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#141311] hover:bg-[#F0EAE1] dark:hover:bg-[#1E1C18] border border-[#C5A880]/25 hover:border-[#1E3A2F]/50 dark:hover:border-emerald-500/40 transition group shadow-sm"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#1E3A2F]/12 text-[#1E3A2F] dark:text-emerald-400 flex items-center justify-center border border-[#1E3A2F]/25 dark:border-emerald-500/25 shrink-0">
+                    <Building2 className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="font-serif-regal font-bold text-sm sm:text-base text-[#0C0A09] dark:text-[#FDFBF7] group-hover:text-[#1E3A2F] dark:group-hover:text-emerald-400 transition-colors">
+                      {lang === 'bn' ? 'ফ্যাক্টরি ও কোম্পানি রিভিউ হাব' : 'Factory & Company Review Hub'}
+                    </h4>
+                    <p className="text-xs text-[#57534E] dark:text-[#A89884] truncate">
+                      {lang === 'bn' ? 'সিনিয়রদের অভিজ্ঞতা থেকে ফ্যাক্টরি ও কর্মক্ষেত্র জানুন' : 'Verified workplace & factory insights from alumni'}
+                    </p>
+                  </div>
+                </div>
+                <ArrowRight className="w-4 h-4 text-[#8C734B] group-hover:translate-x-1 transition-transform shrink-0" />
+              </Link>
+            </div>
           </div>
         </div>
       </section>

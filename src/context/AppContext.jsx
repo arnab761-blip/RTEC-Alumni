@@ -718,6 +718,26 @@ export function AppProvider({ children }) {
     }
   });
 
+  const [cvs, setCvs] = useState(() => {
+    try {
+      const saved = localStorage.getItem('rtec_cvs');
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  });
+
+  const [companyReviews, setCompanyReviews] = useState(() => {
+    try {
+      const saved = localStorage.getItem('rtec_company_reviews');
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  });
+
   useEffect(() => {
     try { localStorage.setItem('rtec_contact_messages', JSON.stringify(contactMessages)); } catch (e) {}
   }, [contactMessages]);
@@ -729,6 +749,14 @@ export function AppProvider({ children }) {
   useEffect(() => {
     try { localStorage.setItem('rtec_job_applications', JSON.stringify(jobApplications)); } catch (e) {}
   }, [jobApplications]);
+
+  useEffect(() => {
+    try { localStorage.setItem('rtec_cvs', JSON.stringify(cvs)); } catch (e) {}
+  }, [cvs]);
+
+  useEffect(() => {
+    try { localStorage.setItem('rtec_company_reviews', JSON.stringify(companyReviews)); } catch (e) {}
+  }, [companyReviews]);
 
   useEffect(() => {
     localStorage.setItem('rtec_disputes', JSON.stringify(disputes));
@@ -979,6 +1007,8 @@ export function AppProvider({ children }) {
             mentorshipRequests: dbMentorship,
             eventRegistrations: dbEventRegs,
             jobApplications: dbJobApps,
+            cvs: dbCvs,
+            companyReviews: dbCompanyReviews,
             collegeLogo: dbCollegeLogo,
             googleClientId: dbGoogleClientId
           } = json.data;
@@ -1042,6 +1072,12 @@ export function AppProvider({ children }) {
           }
           if (Array.isArray(dbJobApps)) {
             setJobApplications(dbJobApps);
+          }
+          if (Array.isArray(dbCvs)) {
+            setCvs(dbCvs);
+          }
+          if (Array.isArray(dbCompanyReviews)) {
+            setCompanyReviews(dbCompanyReviews);
           }
           if (typeof dbCollegeLogo === 'string' && dbCollegeLogo) {
             setCollegeLogo(dbCollegeLogo);
@@ -2671,6 +2707,116 @@ export function AppProvider({ children }) {
   };
 
   // ============================================
+  // RTEC CV HUB CRUD
+  // ============================================
+  const saveCV = async (cvData) => {
+    const cleanEmail = String(cvData.userEmail || user?.email || '').toLowerCase().trim();
+    const cvId = cvData.id || `cv-${cleanEmail.replace(/[^a-z0-9]/g, '-') || Date.now()}`;
+    const nowIso = new Date().toISOString();
+    const item = {
+      ...cvData,
+      id: cvId,
+      userEmail: cleanEmail,
+      updatedAt: nowIso,
+      createdAt: cvData.createdAt || nowIso
+    };
+    setCvs(prev => {
+      const idx = prev.findIndex(c => c.id === cvId || (cleanEmail && c.userEmail?.toLowerCase() === cleanEmail));
+      if (idx >= 0) {
+        const next = [...prev];
+        next[idx] = { ...next[idx], ...item };
+        return next;
+      }
+      return [item, ...prev];
+    });
+    try {
+      const res = await apiFetch('/api/cvs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(item)
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.cv) {
+        setCvs(prev => prev.map(c => (c.id === cvId ? json.cv : c)));
+        confetti({ particleCount: 50, spread: 50 });
+        return json.cv;
+      }
+      if (!res.ok) throw new Error(json.error || 'Failed to save CV');
+    } catch (err) {
+      console.error('[CV Hub] Save error:', err);
+      throw err;
+    }
+    return item;
+  };
+
+  const deleteCV = async (id) => {
+    setCvs(prev => prev.filter(c => c.id !== id));
+    await syncEntityToMongo(`/api/cvs/${id}`, 'DELETE');
+  };
+
+  // ============================================
+  // FACTORY & COMPANY REVIEW HUB CRUD
+  // ============================================
+  const addCompanyReview = async (reviewData) => {
+    const cleanEmail = String(reviewData.userEmail || user?.email || '').toLowerCase().trim();
+    const reviewId = reviewData.id || `crev-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const nowIso = new Date().toISOString();
+    const item = {
+      ...reviewData,
+      id: reviewId,
+      userEmail: cleanEmail,
+      companySlug: String(reviewData.companyName || '').toLowerCase().replace(/\s+/g, ' ').trim(),
+      helpfulVotes: reviewData.helpfulVotes || [],
+      helpfulCount: reviewData.helpfulCount || 0,
+      createdAt: reviewData.createdAt || nowIso,
+      updatedAt: nowIso
+    };
+    try {
+      const res = await apiFetch('/api/company-reviews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(item)
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || 'Failed to submit review');
+      const savedReview = json.review || item;
+      setCompanyReviews(prev => {
+        const exists = prev.some(r => r.id === savedReview.id);
+        return exists ? prev.map(r => (r.id === savedReview.id ? savedReview : r)) : [savedReview, ...prev];
+      });
+      confetti({ particleCount: 55, spread: 55 });
+      return savedReview;
+    } catch (err) {
+      console.error('[CompanyReviews] Save error:', err);
+      throw err;
+    }
+  };
+
+  const deleteCompanyReview = async (id) => {
+    setCompanyReviews(prev => prev.filter(r => r.id !== id));
+    await syncEntityToMongo(`/api/company-reviews/${id}`, 'DELETE');
+  };
+
+  const toggleReviewHelpful = async (id) => {
+    const voterId = (user?.email || localStorage.getItem('rtec_visitor_id') || 'guest-anon').toLowerCase().trim();
+    try {
+      const res = await apiFetch(`/api/company-reviews/${id}/helpful`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ voterId })
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.review) {
+        setCompanyReviews(prev => prev.map(r => (r.id === id ? json.review : r)));
+        return json.review;
+      }
+    } catch (err) {
+      console.error('[CompanyReviews] Helpful toggle error:', err);
+    }
+    return null;
+  };
+
+  // ============================================
   // RESET ALL SYSTEM DATA
   // ============================================
   const resetAllData = () => {
@@ -2774,6 +2920,17 @@ export function AppProvider({ children }) {
         jobApplications,
         submitJobApplication,
         deleteJobApplication,
+        // CV Hub
+        cvs,
+        setCvs,
+        saveCV,
+        deleteCV,
+        // Company Reviews
+        companyReviews,
+        setCompanyReviews,
+        addCompanyReview,
+        deleteCompanyReview,
+        toggleReviewHelpful,
         // Campaigns
         campaigns,
         setCampaigns,

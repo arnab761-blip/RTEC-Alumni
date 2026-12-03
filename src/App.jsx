@@ -47,6 +47,8 @@ const Profile = lazyWithRetry(() => import('./pages/Profile.jsx'));
 const Admin = lazyWithRetry(() => import('./pages/Admin.jsx'));
 const Contact = lazyWithRetry(() => import('./pages/Contact.jsx'));
 const StudentPortal = lazyWithRetry(() => import('./pages/StudentPortal.jsx'));
+const CVHub = lazyWithRetry(() => import('./pages/CVHub.jsx'));
+const CompanyReviews = lazyWithRetry(() => import('./pages/CompanyReviews.jsx'));
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -269,6 +271,8 @@ function AnimatedRoutes() {
           <Route path="/student-id" element={<LazyPage component={StudentPortal} />} />
           <Route path="/directory" element={<LazyPage component={AlumniDirectory} />} />
           <Route path="/jobs" element={<LazyPage component={Jobs} />} />
+          <Route path="/cv-hub" element={<LazyPage component={CVHub} />} />
+          <Route path="/company-reviews" element={<LazyPage component={CompanyReviews} />} />
           <Route path="/mentorship" element={<LazyPage component={Mentorship} />} />
           <Route path="/gallery" element={<Gallery />} />
           <Route path="/forum" element={<Forum />} />
