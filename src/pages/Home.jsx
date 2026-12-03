@@ -816,19 +816,19 @@ export default function Home() {
             <div className="lg:col-span-8 space-y-4">
               <div className="inline-flex items-center gap-2 text-xs font-mono-tech text-[#DE644E] uppercase">
                 <Building2 className="w-3.5 h-3.5" />
-                <span>{lang === 'bn' ? 'অধ্যক্ষের বার্তা' : 'Message from the Principal'}</span>
+                <span>{lang === 'bn' ? 'অধ্যক্ষ ও প্রাতিষ্ঠানিক নেতৃত্ব' : 'Principal & Academic Leadership'}</span>
               </div>
 
               <h3 className="text-2xl sm:text-3xl font-serif-regal font-bold text-[#FDFBF7] leading-snug">
                 {lang === 'bn'
-                  ? '"চতুর্থ শিল্প বিপ্লবের চ্যালেঞ্জ মোকাবিলায় টেকসই ও আধুনিক বস্ত্র প্রকৌশলী তৈরিই আমাদের ব্রত"'
-                  : '"Preparing Skilled, Ethical Textile Engineers for the Global Textile Industry"'}
+                  ? 'রংপুর টেক্সটাইল ইঞ্জিনিয়ারিং কলেজ, পীরগঞ্জ, রংপুর'
+                  : 'Rangpur Textile Engineering College, Pirganj, Rangpur'}
               </h3>
 
               <p className="text-xs sm:text-sm text-[#DCD3C1] font-sans leading-relaxed">
                 {lang === 'bn'
-                  ? 'রংপুর টেক্সটাইল ইঞ্জিনিয়ারিং কলেজ (আরটেক) শুধুমাত্র একটি বিদ্যাপীঠ নয়; এটি উত্তরবঙ্গের শিল্পায়ন ও প্রযুক্তিগত উৎকর্ষের প্রাণকেন্দ্র। ২০১৮-১৯ শিক্ষাবর্ষ থেকে যাত্রা শুরু করে আজ আমাদের গ্র্যাজুয়েটরা আন্তর্জাতিক স্পিনিং, উইভিং, ডাইং ও অ্যাপারেল সেক্টরে নেতৃত্ব দিচ্ছেন। আমাদের সম্মানিত অ্যালামনাইরা ভবিষ্যৎ শিক্ষার্থীদের আলোকবর্তিকা।'
-                  : 'Rangpur Textile Engineering College is a center of textile education and innovation in northern Bangladesh. From our founding batch to our current students, RTEC graduates are contributing to sustainable manufacturing and industry leadership worldwide.'}
+                  ? '২০১৮ সালে প্রতিষ্ঠিত রংপুর টেক্সটাইল ইঞ্জিনিয়ারিং কলেজ (আরটেক) বাংলাদেশ টেক্সটাইল বিশ্ববিদ্যালয়ের (বুটেক্স) অধিভুক্ত একটি সরকারি প্রকৌশল শিক্ষাপ্রতিষ্ঠান। এখানে ইয়ার্ন, ফ্যাব্রিক, ওয়েট প্রসেস এবং অ্যাপারেল ইঞ্জিনিয়ারিং—এই চারটি বিভাগে বিএসসি ইন টেক্সটাইল ইঞ্জিনিয়ারিং পাঠদান করা হয়।'
+                  : 'Established in 2018, Rangpur Textile Engineering College (RTEC) is a government engineering college affiliated with Bangladesh University of Textiles (BUTEX), offering B.Sc. in Textile Engineering across Yarn, Fabric, Wet Process, and Apparel Engineering.'}
               </p>
 
               <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-[#C5A880]/20">
