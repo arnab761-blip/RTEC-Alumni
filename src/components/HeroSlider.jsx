@@ -204,9 +204,9 @@ export default function HeroSlider() {
           );
         })}
 
-        {/* Clean, crystal-clear Landmark Caption in the bottom-left corner */}
-        <div className="absolute bottom-2.5 left-2.5 sm:bottom-4.5 sm:left-5 z-30 pointer-events-none max-w-[calc(100%-1.25rem)] sm:max-w-[calc(100%-10rem)]">
-          <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-xl sm:rounded-full bg-black/85 backdrop-blur-md border border-white/30 text-white shadow-2xl max-w-full">
+        {/* Clean, crystal-clear Landmark Caption + Attribution at the bottom */}
+        <div className="absolute bottom-2.5 inset-x-2.5 sm:bottom-4.5 sm:inset-x-5 z-30 pointer-events-none flex flex-col items-start sm:flex-row sm:items-end sm:justify-between gap-1 sm:gap-3">
+          <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-xl sm:rounded-full bg-black/85 backdrop-blur-md border border-white/30 text-white shadow-2xl max-w-full sm:max-w-[calc(100%-9rem)]">
             <MapPin className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-400 shrink-0 self-center" style={{ color: '#FBBF24' }} />
             <span
               className="hero-slider-caption-text font-semibold text-[10px] xs:text-[11px] sm:text-sm tracking-wide leading-tight drop-shadow whitespace-normal"
@@ -215,11 +215,8 @@ export default function HeroSlider() {
               {lang === 'bn' ? currentSlide.titleBn : currentSlide.titleEn}
             </span>
           </div>
-        </div>
 
-        {/* Small Discreet Copyright Attribution Badge (top-right on mobile so long captions never get cut off; bottom-right on desktop) */}
-        <div className="absolute top-2.5 right-2.5 sm:top-auto sm:bottom-4.5 sm:right-5 z-30 pointer-events-none">
-          <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-black/75 backdrop-blur-md border border-white/20 text-white/75 text-[9px] sm:text-[10px] font-mono uppercase tracking-wider font-medium shadow-md">
+          <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-black/75 backdrop-blur-md border border-white/20 text-white/75 text-[9px] sm:text-[10px] font-mono uppercase tracking-wider font-medium shadow-md shrink-0">
             Photo: Collected
           </span>
         </div>
